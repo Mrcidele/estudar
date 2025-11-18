@@ -38,26 +38,33 @@ import com.example.calendario.viewmodel.EventoViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+// Este Composable define a tela de "Configurações".
 fun SettingsScreen(navController: NavController, viewModel: EventoViewModel) {
 
+    // `remember` para uma variável de estado que controla a visibilidade do diálogo de confirmação.
+    // A tela "lembra" se o diálogo deve estar visível ou não entre as recomposições.
     var showDialog by remember { mutableStateOf(false) }
 
+    // Estrutura condicional: O `AlertDialog` só será "composto" (adicionado à árvore de UI)
+    // se a variável `showDialog` for `true`.
     if (showDialog) {
+        // `AlertDialog` é um Composable do Material Design para mostrar diálogos de alerta importantes.
         AlertDialog(
-            onDismissRequest = { showDialog = false },
+            onDismissRequest = { showDialog = false }, // Define o que acontece quando o usuário clica fora do diálogo ou aperta o botão "Voltar".
             title = { Text("Confirmar Exclusão") },
             text = { Text("Você tem certeza de que deseja apagar TODOS os eventos? Esta ação não pode ser desfeita.") },
-            confirmButton = {
+            confirmButton = { // O botão de confirmação, para a ação principal.
                 TextButton(
                     onClick = {
-                        viewModel.deletarTodosEventos()
-                        showDialog = false
+                        // O listener de clique que executa a ação destrutiva.
+                        viewModel.deletarTodosEventos() // Chama a função no ViewModel para apagar os dados.
+                        showDialog = false // Fecha o diálogo após a confirmação.
                     }
                 ) {
                     Text("Apagar Tudo")
                 }
             },
-            dismissButton = {
+            dismissButton = { // O botão de dispensa, para cancelar a ação.
                 TextButton(onClick = { showDialog = false }) {
                     Text("Cancelar")
                 }
@@ -65,6 +72,7 @@ fun SettingsScreen(navController: NavController, viewModel: EventoViewModel) {
         )
     }
 
+    // `Scaffold` para a estrutura principal da tela.
     Scaffold(
         topBar = {
             TopAppBar(
@@ -77,12 +85,14 @@ fun SettingsScreen(navController: NavController, viewModel: EventoViewModel) {
             )
         }
     ) { paddingValues ->
+        // `Column` para organizar os itens de configuração verticalmente.
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
+            // Título para a primeira seção de configurações.
             Text(
                 text = "Gerenciamento de Dados",
                 style = MaterialTheme.typography.titleSmall,
@@ -90,17 +100,21 @@ fun SettingsScreen(navController: NavController, viewModel: EventoViewModel) {
                 modifier = Modifier.padding(bottom = 8.dp)
             )
 
+            // Chama nosso item de configuração reutilizável.
             SettingsItem(
-                icon = Icons.Default.Delete,
+                icon = Icons.Default.Delete, // Ícone de lixeira.
                 title = "Limpar todos os eventos",
                 subtitle = "Apaga permanentemente todos os eventos do calendário.",
                 onClick = {
+                    // O listener `onClick` para este item muda o estado `showDialog` para `true`,
+                    // o que faz com que o `AlertDialog` definido acima seja exibido.
                     showDialog = true
                 }
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(24.dp)) // Espaço vertical entre as seções.
 
+            // Título para a segunda seção.
             Text(
                 text = "Sobre",
                 style = MaterialTheme.typography.titleSmall,
@@ -112,37 +126,43 @@ fun SettingsScreen(navController: NavController, viewModel: EventoViewModel) {
                 icon = Icons.Default.Build,
                 title = "Versão do Aplicativo",
                 subtitle = "1.0.0",
-                onClick = { }
+                onClick = { /* Não faz nada ao clicar */ }
             )
         }
     }
 }
 
 @Composable
+// Este é um Composable reutilizável para criar um item de configuração padrão.
+// Receber os dados (ícone, título, etc.) como parâmetros o torna flexível e fácil de usar em qualquer lugar.
+// O `onClick` é uma função lambda, permitindo que quem chama o `SettingsItem` defina o que acontece ao clicar.
 fun SettingsItem(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    // O `Card` é usado como um container para o item, dando uma leve separação visual.
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            .clickable(onClick = onClick), // O `clickable` torna todo o card clicável e executa a função `onClick`.
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp), // Sem elevação para um visual mais plano.
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface) // Cor de fundo sutil.
     ) {
+        // `Row` para alinhar o ícone e os textos horizontalmente.
         Row(
             modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically // Alinha o ícone e a coluna de textos verticalmente ao centro.
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                contentDescription = null, // Nula porque o texto ao lado descreve a ação.
+                tint = MaterialTheme.colorScheme.primary // Cor do ícone.
             )
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(16.dp)) // Espaço entre o ícone e os textos.
+            // `Column` para empilhar o título e o subtítulo verticalmente.
             Column {
                 Text(text = title, style = MaterialTheme.typography.bodyLarge)
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant // Uma cor mais suave para o subtítulo.
                 )
             }
         }

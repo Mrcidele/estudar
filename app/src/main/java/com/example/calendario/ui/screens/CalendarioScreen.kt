@@ -20,13 +20,24 @@ import com.example.calendario.viewmodel.EventoViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
+// A anotação `@OptIn` é usada para nos permitir usar APIs que são marcadas como experimentais.
+// Neste caso, `ExperimentalMaterial3Api` é necessária para usar componentes como `DatePicker` e `TopAppBar`.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CalendarioScreen(navController: NavController, viewModel: EventoViewModel) {
+    // `collectAsState()` é uma função de extensão crucial que converte um `StateFlow` do ViewModel
+    // em um `State` do Compose. Isso significa que, sempre que a lista de eventos no ViewModel mudar,
+    // este Composable será automaticamente "recomposto" (redesenhado) com os novos dados.
     val eventos by viewModel.eventos.collectAsState()
 
+    // `rememberDatePickerState()` cria e "lembra" o estado para o Composable `DatePicker`.
+    // Ele gerencia qual data está selecionada, o mês exibido, etc.
     val datePickerState = rememberDatePickerState()
 
+    // Lógica para extrair a data selecionada do `datePickerState`.
+    // O DatePicker retorna a data em milissegundos e em fuso horário UTC (Tempo Universal Coordenado).
+    // É essencial converter este valor para o fuso horário local do dispositivo para evitar
+    // que a data mude para o dia anterior, dependendo da hora.
     val selectedDateMillis = datePickerState.selectedDateMillis?.let {
         val calendarUtc = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
         calendarUtc.timeInMillis = it
@@ -38,10 +49,14 @@ fun CalendarioScreen(navController: NavController, viewModel: EventoViewModel) {
             calendarUtc.get(Calendar.DAY_OF_MONTH)
         )
         calendarLocal.timeInMillis
-    } ?: System.currentTimeMillis()
+    } ?: System.currentTimeMillis() // Se nenhuma data for selecionada, usa a data/hora atual como padrão.
 
+    // Esta variável `remember` é otimizada. Ela recalcula `eventosDoDia` apenas se `selectedDateMillis` ou `eventos` mudarem.
+    // Isso evita o re-cálculo desnecessário a cada recomposição, melhorando a performance.
     val eventosDoDia = remember(selectedDateMillis, eventos) {
+        // Pega a data selecionada e a zera para o início do dia para comparação.
         val calSelecionado = Calendar.getInstance().apply { timeInMillis = selectedDateMillis }
+        // Filtra a lista completa de eventos, retornando apenas aqueles que ocorrem no mesmo dia do que o `calSelecionado`.
         eventos.filter { evento ->
             val calEvento = Calendar.getInstance().apply { timeInMillis = evento.data }
             calSelecionado.get(Calendar.YEAR) == calEvento.get(Calendar.YEAR) &&
@@ -49,11 +64,12 @@ fun CalendarioScreen(navController: NavController, viewModel: EventoViewModel) {
         }
     }
 
+    // Estrutura principal da tela com a barra superior e o botão de ação flutuante.
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Meu Calendário") },
-                actions = {
+                actions = { // `actions` são os ícones/botões que aparecem no lado direito da barra.
                     IconButton(onClick = { navController.navigate(Screen.Settings.route) }) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -63,9 +79,9 @@ fun CalendarioScreen(navController: NavController, viewModel: EventoViewModel) {
                 }
             )
         },
-        floatingActionButton = {
+        floatingActionButton = { // O botão redondo que "flutua" sobre o conteúdo.
             FloatingActionButton(onClick = {
-                // --- NAVEGAÇÃO ATUALIZADA ---
+                // Navega para a tela de criação, passando a data atualmente selecionada no calendário.
                 navController.navigate(Screen.CriarEvento.createRoute(selectedDateMillis, null))
             }) {
                 Icon(Icons.Default.Add, contentDescription = "Adicionar Evento")
@@ -75,19 +91,23 @@ fun CalendarioScreen(navController: NavController, viewModel: EventoViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues)
+                .padding(paddingValues) // Garante que o conteúdo não fique sobreposto pela TopAppBar.
         ) {
+            // O Composable `DatePicker` do Material 3, que mostra o calendário.
             DatePicker(
-                state = datePickerState,
-                title = null,
-                headline = null,
-                showModeToggle = false,
+                state = datePickerState, // O estado que controla o calendário.
+                title = null, // Remove o texto do título padrão.
+                headline = null, // Remove o texto do cabeçalho padrão.
+                showModeToggle = false, // Esconde o botão para alternar entre calendário e seletor de texto.
                 modifier = Modifier.padding(horizontal = 12.dp)
             )
 
+            // Uma linha divisória para separar o calendário da lista de eventos.
             Divider(modifier = Modifier.padding(vertical = 8.dp))
 
+            // Lógica condicional para a UI.
             if (eventosDoDia.isEmpty()) {
+                // Se não houver eventos para o dia selecionado, mostra uma mensagem centralizada.
                 Box(
                     modifier = Modifier.fillMaxSize().padding(16.dp),
                     contentAlignment = Alignment.Center
@@ -99,8 +119,15 @@ fun CalendarioScreen(navController: NavController, viewModel: EventoViewModel) {
                     )
                 }
             } else {
+                // Se houver eventos, mostra-os em uma `LazyColumn`.
+                // `LazyColumn` é a versão do Compose para `RecyclerView`. Ela é "preguiçosa" (lazy),
+                // o que significa que ela só renderiza os itens que estão atualmente visíveis na tela,
+                // tornando-a extremamente eficiente para listas longas.
                 LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    // A função `items` é o coração da `LazyColumn`. Ela recebe uma lista
+                    // e executa o bloco de código para cada item da lista.
                     items(eventosDoDia) { evento ->
+                        // Para cada evento, renderiza nosso Composable reutilizável `EventoItem`.
                         EventoItem(evento = evento, onClick = {
                             evento.id?.let { id ->
                                 navController.navigate(Screen.DetalheEvento.createRoute(id))
